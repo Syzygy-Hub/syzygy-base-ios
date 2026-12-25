@@ -96,4 +96,4 @@ Follow the [Syzygy engineering standards](https://github.com/Syzygy-Hub/.github/
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT. Copyright (c) 2026 [Ayush Kumar Sethi](https://github.com/aks5686). See [LICENSE](LICENSE).

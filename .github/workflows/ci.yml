@@ -5,27 +5,21 @@ on:
     branches: ['**']
     tags-ignore: ['*']
 
-jobs:
-  lint:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install SwiftLint
-        run: brew install swiftlint
-      - name: Lint
-        run: swiftlint --config .swiftlint.yml
+permissions:
+  contents: read
 
-  test:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Resolve SPM dependencies
-        run: xcodebuild -resolvePackageDependencies -project SyzygyBase.xcodeproj -scheme SyzygyBase
-      - name: Test
-        run: |
-          xcodebuild test \
-            -project SyzygyBase.xcodeproj \
-            -scheme SyzygyBase \
-            -destination 'platform=iOS Simulator,OS=latest,name=iPhone 16' \
-            -skipPackagePluginValidation \
-            | xcpretty || true
+jobs:
+  ci:
+    uses: Syzygy-Hub/.github/.github/workflows/ios-ci.yml@main
+    with:
+      project_type: xcode
+      working_directory: '.'
+      runner: macos-latest
+      xcode_version: ''
+      xcode_project: 'SyzygyBase.xcodeproj'
+      scheme: 'SyzygyBase'
+      # The template UI tests stall the simulator, so the UI test target is skipped.
+      xcodebuild_extra_args: '-skip-testing:SyzygyBaseUITests -skipPackagePluginValidation'
+      coverage: true
+      upload_artifacts: true
+      org_config_sha: 'main'

@@ -1,13 +1,23 @@
-layer: base
+name: syzygy-base-ios
+type: base
+platform: ios
+language: swift
+package_manager: spm
+license: MIT
 version: 3.0.0
 syzygy_foundation: "3.0.0"
-syzygy_core: "3.0.0"
-syzygy_services: "3.0.0"
-syzygy_ai: "3.0.0"
-syzygy_ui: "3.0.0"
 contracts:
   - foundation
   - core
   - services
   - ai
   - ui
+dependencies:
+  core:
+    version: "3.0.0"
+  services:
+    version: "3.0.0"
+  ai:
+    version: "3.0.0"
+  ui:
+    version: "3.0.0"
