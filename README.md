@@ -1,4 +1,4 @@
-[![iOS](https://img.shields.io/badge/iOS-Swift-7F77DD?style=flat)](https://developer.apple.com/ios/) [![Swift](https://img.shields.io/badge/Swift-6.0-1D9E75?logo=swift&logoColor=white&style=flat)](https://swift.org) [![CI](https://img.shields.io/github/actions/workflow/status/Syzygy-Hub/syzygy-base-ios/ci.yml?label=ci&style=flat)](https://github.com/Syzygy-Hub/syzygy-base-ios/actions/workflows/ci.yml) [![Version](https://img.shields.io/badge/version-3.0.0-D85A30?style=flat)](https://github.com/Syzygy-Hub/syzygy-base-ios/releases) [![License](https://img.shields.io/badge/License-MIT-green?style=flat)](LICENSE)
+[![iOS](https://img.shields.io/badge/iOS-Swift-7F77DD?style=flat)](https://developer.apple.com/ios/) [![Swift](https://img.shields.io/badge/Swift-6.0-1D9E75?logo=swift&logoColor=white&style=flat)](https://swift.org) [![CI](https://img.shields.io/github/actions/workflow/status/Syzygy-Hub/syzygy-base-ios/ci.yml?label=ci&style=flat)](https://github.com/Syzygy-Hub/syzygy-base-ios/actions/workflows/ci.yml) [![Version](https://img.shields.io/badge/version-3.5.0-D85A30?style=flat)](https://github.com/Syzygy-Hub/syzygy-base-ios/releases) [![License](https://img.shields.io/badge/License-MIT-green?style=flat)](LICENSE)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Syzygy-Hub/.github/main/brand/assets/banners/syzygy-banner-dark-1200.png">
@@ -7,79 +7,65 @@
 
 # syzygy-base-ios
 
-A template iOS app that wires all 5 Syzygy layers via the Core DI Container.
-
-## About
-
-syzygy-base-ios is a template iOS application that connects every Syzygy layer — Foundation, Core, Services, AI, and UI — through a single Core DI Container. All registrations live in `AppDependencies.swift`, so the wiring is visible in one place. Clone the repo, run `setup.sh`, and the project is ready to rename and extend with your own features.
-
-## Platforms
-
-| Platform | Dependency management | Status |
-|---|---|---|
-| iOS 16.0+ | SPM (Syzygy dependencies) | ✅ Supported |
+A template iOS app with real sign-in, built on the Syzygy libraries (Foundation, Core, Services and UI, all at 3.5.0).
 
 ## Requirements
 
-- iOS 16.0+
-- Swift 6.0+
-- Xcode 16.0+
+- iOS 17.0+
+- Xcode 16.0+ (Swift 6)
 
-## Installation
+## Getting started
 
 1. Clone the repo:
    ```sh
    git clone https://github.com/Syzygy-Hub/syzygy-base-ios.git
    cd syzygy-base-ios
    ```
-2. Run the setup script (PascalCase, no spaces):
+2. Optional: make it your app, once, on a clean checkout:
    ```sh
-   ./setup.sh YourAppName
+   ./setup.sh --name "My App" --id com.example.myapp
    ```
-   This renames bundle IDs, the app name, class names, and all references throughout the project. Commit all changes before running `setup.sh`.
-3. Open `SyzygyBase.xcodeproj` in Xcode.
-4. Add SPM dependencies via **Xcode → File → Add Package Dependencies**, then add each URL with version rule **Up to Next Major Version from 3.0.0**:
-   - https://github.com/Syzygy-Hub/syzygy-foundation-ios
-   - https://github.com/Syzygy-Hub/syzygy-core-ios
-   - https://github.com/Syzygy-Hub/syzygy-services-ios
-   - https://github.com/Syzygy-Hub/syzygy-ai-ios
-   - https://github.com/Syzygy-Hub/syzygy-ui-ios
+   This sets the display name and bundle identifier and renames the project, targets and folders (`MyApp` here). The name takes letters, digits and spaces; the identifier takes letters, digits and dots.
+3. Open `SyzygyBase.xcodeproj` (or your renamed project) and run. Xcode fetches the packages.
 
-## Architecture
+### Demo login
 
-**Depends on:** all 5 Syzygy layers via SPM.
+A debug build with no server set runs in demo mode (the login screen says so):
 
-**DI wiring:** `AppDependencies.swift` uses `SyzygyCore.Container` (actor-isolated, singleton/transient/scoped lifetimes) to register Logger, URLSessionNetworkClient, SyzygyAuthProvider, KeychainStorageProvider, UserDefaultsStorageProvider, EventBus, Router, AppLifecycleTracker, InMemoryFeatureFlagProvider, ConfigRegistry, and DefaultScheduler.
+- Email: `demo@syzygy.dev`
+- Password: `demo1234`
 
-**Entry point:** `SyzygyBaseApp.swift`
+The demo server is compiled into debug builds only. A release build with no server set refuses to sign in with "API base URL not configured."
 
-## Contents
+## Use your own server
+
+Set `apiBaseURL` in `SyzygyBase/App/AppConfig.swift`: `dev` is used by Debug builds, `prod` by Release builds. Use `https`; the access token is only sent over it.
+
+| Request | Body | Response |
+|---|---|---|
+| `POST {base}/auth/login` | JSON `{"email", "password"}` | `{"access_token", "refresh_token", "expires_in"}` |
+| `POST {base}/auth/refresh` | Form `grant_type=refresh_token&refresh_token=…` | `{"access_token", "refresh_token", "expires_in"}` |
+| `POST {base}/auth/logout` | None; `Authorization: Bearer <access_token>` | Any; best effort |
+
+`expires_in` is in seconds. Only a rejected refresh (400 or 401) signs the user out; being offline or a 5xx keeps the session. For your own requests, resolve `AuthenticatedNetworkClient`: it adds the token and refreshes it.
+
+## Release builds
+
+- Choose your team under **Signing & Capabilities**; the project ships without one.
+- To report crashes, replace `NoOpCrashReporter` in `AppDependencies` with your vendor's `CrashReporter`.
+- Release builds write no logs.
+- Replace the placeholder icons in `Assets.xcassets/AppIcon.appiconset`.
+
+## Folders
 
 ```
+Config/              Info.plist additions
 SyzygyBase/
-├── App/            Entry point, AppDependencies DI container, and app-level configuration
-├── Core/           Shared extensions and utilities used across all features
-├── DesignSystem/   Colours, typography tokens, and reusable UI components
-├── Features/       Feature modules (Auth, Home); add your own features here
-├── Navigation/     Router configuration and navigation helpers
-├── Network/        Networking shims and endpoint definitions
-├── Storage/        Keychain and UserDefaults storage wrappers
-├── Theme/          SyzygyThemeProvider setup and theme token definitions
-└── Utils/          General-purpose helpers (formatters, constants, etc.)
+├── App/             App settings, DI container, root view, crash-reporting hook
+├── Features/        Auth (sign-in and session), Home, Settings
+└── Assets.xcassets  Colours and app icons
+SyzygyBaseTests/     Unit tests
 ```
-
-## Usage
-
-Resolve view models through `AppDependencies`:
-
-```swift
-// In SyzygyBaseApp.swift:
-SyzygyThemeProvider(theme: .default) { _ in
-    LoginView(viewModel: AppDependencies.makeLoginViewModel())
-}
-```
-
-`AppDependencies.makeLoginViewModel()` assembles the full dependency graph (repository → use case → view model) from the Core Container. `SyzygyThemeProvider` wraps the root view and injects theme tokens into the SwiftUI environment.
 
 ## Contributing
 

@@ -4,20 +4,17 @@ platform: ios
 language: swift
 package_manager: spm
 license: MIT
-version: 3.0.0
-syzygy_foundation: "3.0.0"
+version: 3.5.0
+syzygy_foundation: "3.5.0"
 contracts:
   - foundation
   - core
   - services
-  - ai
   - ui
 dependencies:
   core:
-    version: "3.0.0"
+    version: "3.5.0"
   services:
-    version: "3.0.0"
-  ai:
-    version: "3.0.0"
+    version: "3.5.0"
   ui:
-    version: "3.0.0"
+    version: "3.5.0"

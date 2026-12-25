@@ -23,3 +23,31 @@ jobs:
       coverage: true
       upload_artifacts: true
       org_config_sha: 'main'
+
+  # >>> setup-script (setup.sh removes everything from this line down)
+  setup-script:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run setup.sh on a copy and look for old names
+        run: |
+          set -euo pipefail
+          copy="$RUNNER_TEMP/renamed"
+          cp -R . "$copy"
+          cd "$copy"
+          ./setup.sh --name "My App" --id com.example.myapp
+          if grep -rniE 'syzygybase|syzygyhub\.base' . \
+            --exclude-dir=.git --exclude=setup.sh --exclude='*.md'; then
+            echo "::error::old names remain in file contents"
+            exit 1
+          fi
+          if find . -path ./.git -prune -o -iname '*syzygybase*' -print | grep .; then
+            echo "::error::old names remain in paths"
+            exit 1
+          fi
+          if ./setup.sh --name "Other" --id com.example.other; then
+            echo "::error::a second run was not refused"
+            exit 1
+          fi
+          xcodebuild build -project MyApp.xcodeproj -scheme MyApp \
+            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO -quiet
