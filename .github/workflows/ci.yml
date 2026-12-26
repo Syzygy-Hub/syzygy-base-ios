@@ -5,27 +5,49 @@ on:
     branches: ['**']
     tags-ignore: ['*']
 
-jobs:
-  lint:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install SwiftLint
-        run: brew install swiftlint
-      - name: Lint
-        run: swiftlint --config .swiftlint.yml
+permissions:
+  contents: read
 
-  test:
+jobs:
+  ci:
+    uses: Syzygy-Hub/.github/.github/workflows/ios-ci.yml@main
+    with:
+      project_type: xcode
+      working_directory: '.'
+      runner: macos-latest
+      xcode_version: ''
+      xcode_project: 'SyzygyBase.xcodeproj'
+      scheme: 'SyzygyBase'
+      # The template UI tests stall the simulator, so the UI test target is skipped.
+      xcodebuild_extra_args: '-skip-testing:SyzygyBaseUITests -skipPackagePluginValidation'
+      coverage: true
+      upload_artifacts: true
+      org_config_sha: 'main'
+
+  # >>> setup-script (setup.sh removes everything from this line down)
+  setup-script:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Resolve SPM dependencies
-        run: xcodebuild -resolvePackageDependencies -project SyzygyBase.xcodeproj -scheme SyzygyBase
-      - name: Test
+      - name: Run setup.sh on a copy and look for old names
         run: |
-          xcodebuild test \
-            -project SyzygyBase.xcodeproj \
-            -scheme SyzygyBase \
-            -destination 'platform=iOS Simulator,OS=latest,name=iPhone 16' \
-            -skipPackagePluginValidation \
-            | xcpretty || true
+          set -euo pipefail
+          copy="$RUNNER_TEMP/renamed"
+          cp -R . "$copy"
+          cd "$copy"
+          ./setup.sh --name "My App" --id com.example.myapp
+          if grep -rniE 'syzygybase|syzygyhub\.base' . \
+            --exclude-dir=.git --exclude=setup.sh --exclude='*.md'; then
+            echo "::error::old names remain in file contents"
+            exit 1
+          fi
+          if find . -path ./.git -prune -o -iname '*syzygybase*' -print | grep .; then
+            echo "::error::old names remain in paths"
+            exit 1
+          fi
+          if ./setup.sh --name "Other" --id com.example.other; then
+            echo "::error::a second run was not refused"
+            exit 1
+          fi
+          xcodebuild build -project MyApp.xcodeproj -scheme MyApp \
+            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO -quiet

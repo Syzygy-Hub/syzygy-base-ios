@@ -1,19 +1,37 @@
-import XCTest
+import SyzygyCore
+import SyzygyFoundation
+import SyzygyServices
+import Testing
 @testable import SyzygyBase
 
 @MainActor
-final class DIGraphTests: XCTestCase {
+struct DIGraphTests {
 
-    func testMakeLoginViewModelSucceeds() {
-        // Uses legacy shims — compiles and runs without SPM packages linked
-        let loginViewModel = AppDependencies.makeLoginViewModel()
-        XCTAssertNotNil(loginViewModel)
+    @Test(arguments: [liveConfig, AppConfig.dev, AppConfig.prod])
+    func everyRegisteredTypeResolves(config: AppConfig) async throws {
+        let container = await AppDependencies.makeContainer(config: config, storage: MemoryStorage())
+
+        _ = try await container.resolve(Logger.self)
+        _ = try await container.resolve(ConfigRegistry.self)
+        _ = try await container.resolve((any CrashReporter).self)
+        _ = try await container.resolve((any StorageProvider).self)
+        _ = try await container.resolve(UserDefaultsStorageProvider.self)
+        _ = try await container.resolve((any NetworkClientProtocol).self)
+        _ = try await container.resolve(SyzygyAuthProvider.self)
+        _ = try await container.resolve(AuthenticatedNetworkClient.self)
+        _ = try await container.resolve(AuthRepository.self)
+        _ = try await container.resolve(SessionModel.self)
+        _ = try await container.resolve(EventBus.self)
+        _ = try await container.resolve(Router.self)
+        _ = try await container.resolve(DefaultScheduler.self)
+        _ = try await container.resolve(AppLifecycleTracker.self)
+        _ = try await container.resolve(InMemoryFeatureFlagProvider.self)
     }
 
-    func testContainerIsCreated() {
-        // Container is created lazily; access it to trigger creation.
-        // Full resolution tests become meaningful once SPM packages are linked.
-        _ = AppDependencies.container
-        // reaching here without crash = pass
+    @Test func configurationIsPublished() async throws {
+        let container = await AppDependencies.makeContainer(config: liveConfig, storage: MemoryStorage())
+        let registry = try await container.resolve(ConfigRegistry.self)
+
+        #expect(try registry.get(AppConfig.apiBaseURLKey) == liveConfig.apiBaseURL)
     }
 }
