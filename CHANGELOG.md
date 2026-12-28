@@ -4,6 +4,24 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [3.5.7] - 2026-12-28
+
+### Added
+- AI layer with the fake provider and in-memory memory, set up in the composition root
+- Online/offline detector and debug-console analytics
+- Navigation shell on Core's `Router`, and a blank start screen
+- README guide to the structure and to adding a first feature
+
+### Changed
+- **Breaking:** the template is now a skeleton. The full app is in `syzygy-example-ios`
+- `setup.sh` accepts names containing "Syzygy" unless they contain `SyzygyBase` or name a Syzygy module, and refuses `syzygy` and `syzygyhub` identifier segments
+
+### Removed
+- **Breaking:** the sign-in, home and settings screens, their logic, the demo account and their tests
+
+### Fixed
+- Broken contributing link in the README
+
 ## [3.5.0] - 2026-12-26
 
 ### Added

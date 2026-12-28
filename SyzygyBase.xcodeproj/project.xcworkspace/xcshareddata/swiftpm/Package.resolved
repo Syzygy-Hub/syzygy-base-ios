@@ -1,6 +1,15 @@
 {
-  "originHash" : "5d8381d4fb8ad878eab427b70e42730eea845cf478ccbfee3327cf67c6107d86",
+  "originHash" : "a9842ebd5fdf17e5241365c5e180206da96f92edc2f5acd4ebeae9322dadd989",
   "pins" : [
+    {
+      "identity" : "syzygy-ai-ios",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Syzygy-Hub/syzygy-ai-ios",
+      "state" : {
+        "revision" : "acc111e7fe670a50c6a7e570baeb6d4bf400953e",
+        "version" : "3.5.0"
+      }
+    },
     {
       "identity" : "syzygy-core-ios",
       "kind" : "remoteSourceControl",

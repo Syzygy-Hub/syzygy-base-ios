@@ -43,11 +43,16 @@ export LC_ALL=C
 TARGET="${NAME// /}"
 lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
 case "$(lower "$TARGET")" in
-  *syzygy* | swift | swiftui | foundation | uikit | combine | observation | testing)
+  *syzygybase*) fail "--name must not contain the template's name, $OLD_TARGET" ;;
+  syzygyfoundation | syzygyfoundationtesting | syzygycore | syzygyservices | syzygyservicestesting | syzygyai | \
+    swift | swiftui | foundation | uikit | combine | observation | testing)
     fail "--name \"$NAME\" clashes with a module this app uses" ;;
 esac
 case "$(lower "$APP_ID")" in
   "$OLD_ID" | "$OLD_ID".*) fail "--id must differ from the template's $OLD_ID" ;;
+esac
+case ".$(lower "$APP_ID")." in
+  *.syzygy.* | *.syzygyhub.*) fail "--id must not use a Syzygy package" ;;
 esac
 
 # Check everything expected is there before changing anything.
