@@ -14,8 +14,8 @@ jobs:
     with:
       project_type: xcode
       working_directory: '.'
-      runner: macos-latest
-      xcode_version: ''
+      runner: macos-26
+      xcode_version: '26.6'
       xcode_project: 'SyzygyBase.xcodeproj'
       scheme: 'SyzygyBase'
       # The template UI tests stall the simulator, so the UI test target is skipped.
@@ -26,9 +26,11 @@ jobs:
 
   # >>> setup-script (setup.sh removes everything from this line down)
   setup-script:
-    runs-on: macos-latest
+    runs-on: macos-26
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Run setup.sh on a copy and look for old names
         run: |
           set -euo pipefail
