@@ -49,3 +49,17 @@ var expiredToken: AuthToken {
         expiresAt: SyzygyTimestamp(millisecondsSinceEpoch: now - 60_000)
     )
 }
+
+nonisolated final class RecordingCrashReporter: CrashReporter, @unchecked Sendable {
+    private let lock = NSLock()
+    private var messages: [String] = []
+
+    var crashes: [String] { lock.withLock { messages } }
+
+    func recordError(_ error: any Error, metadata: [String: String]) {}
+    func reportCrash(message: String, metadata: [String: String]) { lock.withLock { messages.append(message) } }
+    func setUserContext(userId: String, email: String?) {}
+    func setMetadata(key: String, value: String) {}
+    func leaveBreadcrumb(message: String, metadata: [String: String]?) {}
+    func clearBreadcrumbs() {}
+}

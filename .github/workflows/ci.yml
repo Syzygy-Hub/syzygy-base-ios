@@ -18,8 +18,7 @@ jobs:
       xcode_version: '26.6'
       xcode_project: 'SyzygyBase.xcodeproj'
       scheme: 'SyzygyBase'
-      # The template UI tests stall the simulator, so the UI test target is skipped.
-      xcodebuild_extra_args: '-skip-testing:SyzygyBaseUITests -skipPackagePluginValidation'
+      xcodebuild_extra_args: '-skipPackagePluginValidation'
       coverage: true
       upload_artifacts: true
       org_config_sha: 'main'

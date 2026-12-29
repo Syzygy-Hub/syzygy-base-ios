@@ -22,11 +22,21 @@ nonisolated enum AppDependencies {
         let container = Container()
         await registerInfrastructure(in: container, config: config, isDebugBuild: isDebugBuild)
         await registerData(in: container, storage: storage, transport: transport)
-        await registerAuth(in: container, config: config)
+        await registerAuth(in: container, config: config, isDebugBuild: isDebugBuild)
         await registerAppServices(in: container)
         await registerAI(in: container)
         await registerFeatures(in: container)
+        await start(container)
         return container
+    }
+
+    /// What has to exist from launch; everything else is created on first use.
+    private static func start(_ container: Container) async {
+        if let reporter = try? await container.resolve((any CrashReporter).self) {
+            UncaughtExceptions.forward(to: reporter)
+        }
+        // Created now, so that no lifecycle change is missed.
+        _ = try? await container.resolve(AppLifecycleTracker.self)
     }
 
     private static func registerInfrastructure(
@@ -78,10 +88,11 @@ nonisolated enum AppDependencies {
         }
     }
 
-    private static func registerAuth(in container: Container, config: AppConfig) async {
+    private static func registerAuth(in container: Container, config: AppConfig, isDebugBuild: Bool) async {
+        let baseURL = config.baseURL(isDebugBuild: isDebugBuild)
         await container.register(SyzygyAuthProvider.self, lifetime: .singleton) { resolver in
             // Without a base URL there is no endpoint, so tokens are never refreshed.
-            let refresh = config.baseURL.map {
+            let refresh = baseURL.map {
                 TokenRefreshConfig(endpoint: $0.appendingPathComponent("auth/refresh").absoluteString)
             }
             return SyzygyAuthProvider(
@@ -96,7 +107,7 @@ nonisolated enum AppDependencies {
             AuthenticatedNetworkClient(
                 base: try await resolver.resolve((any NetworkClientProtocol).self),
                 auth: try await resolver.resolve(SyzygyAuthProvider.self),
-                allowedHosts: config.baseURL?.host.map { [$0] } ?? []
+                allowedHosts: baseURL?.host.map { [$0] } ?? []
             )
         }
     }

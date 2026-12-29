@@ -34,8 +34,8 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 [ -d "$OLD_TARGET.xcodeproj" ] || fail "$OLD_TARGET.xcodeproj not found. setup.sh has already been run here."
 
 export LC_ALL=C
-[[ "$NAME" =~ ^[A-Za-z][A-Za-z0-9\ ]*$ ]] && [ "${#NAME}" -le 30 ] ||
-  fail "--name must start with a letter and use only letters, digits and spaces (30 at most)"
+[[ "$NAME" =~ ^[A-Za-z][A-Za-z0-9\ ]*$ ]] && [ "${#NAME}" -le 40 ] ||
+  fail "--name must start with a letter and use only letters, digits and spaces (40 at most)"
 [[ "$APP_ID" =~ ^[A-Za-z][A-Za-z0-9]*(\.[A-Za-z][A-Za-z0-9]*)+$ ]] ||
   fail "--id must look like com.example.myapp (letters and digits, separated by dots)"
 
@@ -45,7 +45,10 @@ lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
 case "$(lower "$TARGET")" in
   *syzygybase*) fail "--name must not contain the template's name, $OLD_TARGET" ;;
   syzygyfoundation | syzygyfoundationtesting | syzygycore | syzygyservices | syzygyservicestesting | syzygyai | \
-    swift | swiftui | foundation | uikit | combine | observation | testing)
+    syzygyui | syzygyfoundationios | syzygycoreios | syzygyservicesios | syzygyuiios | syzygyaiios | \
+    syzygyexample | syzygyexampleios)
+    fail "--name \"$NAME\" collides with a Syzygy package" ;;
+  swift | swiftui | foundation | uikit | combine | observation | testing)
     fail "--name \"$NAME\" clashes with a module this app uses" ;;
 esac
 case "$(lower "$APP_ID")" in

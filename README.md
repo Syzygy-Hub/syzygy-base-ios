@@ -7,24 +7,38 @@
 
 # syzygy-base-ios
 
-A skeleton iOS app built on the Syzygy libraries (Foundation, Core, Services, UI and AI): the folders, the start-up, every layer wired in one place, and one blank start screen with the app's name. It has no features of its own. Add yours as below, or see [syzygy-example-ios](https://github.com/Syzygy-Hub/syzygy-example-ios) for the same skeleton grown into a full app.
+A skeleton iOS app built on the Syzygy libraries, with every layer wired and no features of its own.
+
+## About
+
+Base holds the folders, the start-up, every layer (Foundation, Core, Services, UI and AI) set up in one place, and one blank start screen with the app's name. Copy it, rename it with `setup.sh` and add your first feature. [syzygy-example-ios](https://github.com/Syzygy-Hub/syzygy-example-ios) is the same skeleton grown into a full app.
+
+## Platforms
+
+| Platform | Min Version | Package Manager | Status |
+|---|---|---|---|
+| iOS | 17.0+ | SPM | ✅ Supported |
 
 ## Requirements
 
 - iOS 17.0+
-- Xcode 16.0+ (Swift 6)
+- Swift 6.0+
+- Xcode 16.0+
 
-## Getting started
+## Installation
 
-1. Clone the repo:
-   ```sh
-   git clone https://github.com/Syzygy-Hub/syzygy-base-ios.git
-   cd syzygy-base-ios
-   ```
-2. Optional: make it your app (see [setup.sh](#setupsh)).
-3. Open `SyzygyBase.xcodeproj` (or your renamed project) and run. Xcode fetches the packages.
+```sh
+git clone https://github.com/Syzygy-Hub/syzygy-base-ios.git
+cd syzygy-base-ios
+```
 
-## Folders
+Then open `SyzygyBase.xcodeproj` (or your renamed project) and run. Xcode fetches the packages.
+
+### Before 3.5.7 is published
+
+The project pins the libraries at 3.5.0, and this code needs 3.5.7. Until the 3.5.7 libraries are published, build through a workspace that adds local clones of them: they then replace the pinned versions. In Xcode, choose **File > New > Workspace**, save it as `SyzygyBaseLocal.xcworkspace` in this folder, and add `SyzygyBase.xcodeproj` and the folders of the five library clones (`syzygy-foundation-ios`, `syzygy-core-ios`, `syzygy-services-ios`, `syzygy-ui-ios`, `syzygy-ai-ios`). Git ignores `*Local.xcworkspace`.
+
+## Architecture
 
 ```
 Config/                  Info.plist additions
@@ -38,22 +52,22 @@ SyzygyBaseTests/         Unit tests
 
 Your screens use view models, which use Services and AI, which build on Core and Foundation. `AppDependencies` is the one place that creates the implementations; everything else asks the container for them.
 
-## Start-up order
+**Start-up order:**
 
 1. `SyzygyBaseApp` puts `RootView` inside `SyzygyThemeProvider`; the default theme follows light and dark.
 2. `RootView` calls `AppDependencies.makeContainer()`, which registers in this order: logging and configuration, storage and networking, auth, app machinery, AI, your features.
 3. `RootView` resolves the `Navigator`, which puts `AppRoute.start` on Core's `Router`.
 4. A `NavigationStack` shows `StartView`. Nothing is requested and nothing is sent.
 
-Registrations are lazy: each object is created the first time it is resolved.
+Registrations are lazy: each object is created the first time it is resolved, except the crash reporter and the lifecycle tracker, which are created at start-up. Uncaught Objective-C exceptions are passed to the crash reporter; Swift runtime traps are not caught.
 
-## What is registered
+## Contents
 
 | Type | What it is for |
 |---|---|
 | `Logger` | Logging. Prints in debug builds only. |
 | `ConfigRegistry` | Typed settings; holds `api_base_url`. |
-| `any CrashReporter` | `NoOpCrashReporter`. Register your vendor's here. Never pass it tokens or request bodies. |
+| `any CrashReporter` | `NoOpCrashReporter`. Register your vendor's here; uncaught Objective-C exceptions reach it. Never pass it tokens or request bodies. |
 | `any AnalyticsProvider` | `LoggerAnalytics`: events go to the debug console only. |
 | `any StorageProvider` | Keychain, for tokens and secrets. |
 | `UserDefaultsStorageProvider` | Preferences. |
@@ -64,14 +78,26 @@ Registrations are lazy: each object is created the first time it is resolved.
 | `EventBus` | Events between features. |
 | `Router`, `Navigator` | The screen stack and its guards. |
 | `DefaultScheduler` | Delayed work. |
-| `AppLifecycleTracker` | Foreground and background. |
+| `AppLifecycleTracker` | Foreground and background. Created at start-up. |
 | `InMemoryFeatureFlagProvider` | Feature flags. |
 | `any LLMProvider` | `FakeLLMProvider`: a stand-in on the device, with no key and no network. |
 | `any MemoryManager` | `InMemoryMemoryManager`. |
 
 Nothing signs in yet. A sign-in feature passes its tokens to `SyzygyAuthProvider.authenticate(token:)` and calls `restore()` at launch.
 
-## Core pieces
+## Usage
+
+### setup.sh
+
+Run it once, on a clean checkout:
+
+```sh
+./setup.sh --name "My App" --id com.example.myapp
+```
+
+It sets the display name and bundle identifier and renames the project, targets and folders (`MyApp` here). The name takes letters, digits and spaces (40 at most); the identifier takes letters, digits and dots. A name containing `SyzygyBase` or matching a Syzygy package, and identifiers under `syzygy` or `syzygyhub`, are refused.
+
+### Core pieces
 
 Each is ready to resolve. `events`, `registry`, `flags`, `scheduler`, `tracker` and `router` below are the resolved objects.
 
@@ -92,7 +118,7 @@ let isOn = try flags.value(for: newHome)
 // Scheduler: cancel the handle to stop it.
 let handle = scheduler.schedule(after: .seconds(2)) { print("later") }
 
-// Lifecycle tracker: resolve it early if you need changes from launch.
+// Lifecycle tracker: it has been following the app since start-up.
 if tracker.currentState == .active { print("in the foreground") }
 
 // Router: a guard can block any screen. `Navigator` pushes through it.
@@ -102,7 +128,7 @@ struct StartOnly: RouteGuard {
 router.addGuard(StartOnly())
 ```
 
-## Add your first feature
+### Add your first feature
 
 A greeting screen that asks the (fake) model for a line.
 
@@ -186,21 +212,11 @@ A greeting screen that asks the (fake) model for a line.
    }
    ```
 
-## Configuration
+### Configuration
 
-Set `apiBaseURL` in `SyzygyBase/App/AppConfig.swift`: `dev` is used by Debug builds, `prod` by Release builds. It is empty by default and the app runs without it. Use `https`; the access token is only sent over it.
+Set `apiBaseURL` in `SyzygyBase/App/AppConfig.swift`: `dev` is used by Debug builds, `prod` by Release builds. It is empty by default and the app runs without it. Release builds accept `https` only; Debug builds also accept `http` (App Transport Security still applies). The access token is only ever attached over `https`.
 
-## setup.sh
-
-Run it once, on a clean checkout:
-
-```sh
-./setup.sh --name "My App" --id com.example.myapp
-```
-
-It sets the display name and bundle identifier and renames the project, targets and folders (`MyApp` here). The name takes letters, digits and spaces (30 at most); the identifier takes letters, digits and dots. A name containing `SyzygyBase` and identifiers under `syzygy` or `syzygyhub` are refused.
-
-## Release builds
+### Release builds
 
 - Choose your team under **Signing & Capabilities**; the project ships without one.
 - Release builds write no logs and need no configuration to launch.
@@ -212,12 +228,14 @@ Follow the [Syzygy engineering standards](https://github.com/Syzygy-Hub/.github/
 
 ## Releases
 
-1. Merge all changes to `main`.
-2. Update `syzygy.yml` — bump `version`.
-3. Update the Version badge in this file.
-4. Create and push a tag: `git tag 3.x.x && git push origin 3.x.x`.
-5. GitHub Actions publishes the release automatically.
-6. Verify the release appears at https://github.com/Syzygy-Hub/syzygy-base-ios/releases.
+1. Create a `release/X.X.X` branch.
+2. Bump `version` in `syzygy.yml`, the project's `MARKETING_VERSION` and the Version badge.
+3. Update `CHANGELOG.md`.
+4. Open a pull request against `main` and merge it once CI passes.
+5. Push the tag: `git tag X.X.X` and `git push origin X.X.X`.
+6. Create the GitHub Release by hand: this repo has no release workflow.
+
+See the [Syzygy release standard](https://github.com/Syzygy-Hub/.github/blob/main/engineering/standards/release-standard.md).
 
 ## License
 

@@ -3,6 +3,7 @@ import SyzygyCore
 import SyzygyFoundation
 import SyzygyServices
 import Testing
+import UIKit
 @testable import SyzygyBase
 
 @MainActor
@@ -10,7 +11,14 @@ struct ShellTests {
 
     @Test(arguments: ["", "  ", "not a url", "ftp://example.test"])
     func unusableBaseURLsAreIgnored(text: String) {
-        #expect(AppConfig(environment: .debug, apiBaseURL: text).baseURL == nil)
+        #expect(AppConfig(environment: .debug, apiBaseURL: text).baseURL(isDebugBuild: true) == nil)
+    }
+
+    @Test func releaseBuildsAcceptHTTPSOnly() {
+        let plain = AppConfig(environment: .production, apiBaseURL: "http://api.example.test")
+        #expect(plain.baseURL(isDebugBuild: true) != nil)
+        #expect(plain.baseURL(isDebugBuild: false) == nil)
+        #expect(liveConfig.baseURL(isDebugBuild: false) != nil)
     }
 
     @Test func refreshUsesTheBaseURL() async throws {
@@ -29,6 +37,40 @@ struct ShellTests {
         _ = try? await provider.refresh()
 
         #expect(server.requests.isEmpty)
+    }
+
+    @Test func aPlainHTTPServerIsNotRefreshedInReleaseBuilds() async throws {
+        let server = StubServer()
+        let config = AppConfig(environment: .production, apiBaseURL: "http://api.example.test")
+        let container = await AppDependencies.makeContainer(
+            config: config, isDebugBuild: false, storage: MemoryStorage(), transport: server
+        )
+        let provider = try await container.resolve(SyzygyAuthProvider.self)
+        provider.authenticate(token: expiredToken)
+        await provider.waitForPendingWrites()
+
+        _ = try? await provider.refresh()
+
+        #expect(server.requests.isEmpty)
+    }
+
+    @Test func theLifecycleTrackerExistsFromStartUp() async throws {
+        let container = await AppDependencies.makeContainer(config: liveConfig, storage: MemoryStorage())
+        NotificationCenter.default.post(name: UIApplication.didEnterBackgroundNotification, object: nil)
+        let tracker = try await container.resolve(AppLifecycleTracker.self)
+        #expect(tracker.currentState == .background)
+        NotificationCenter.default.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+    }
+
+    @Test func uncaughtExceptionsReachTheCrashReporter() async {
+        _ = await AppDependencies.makeContainer(config: liveConfig, storage: MemoryStorage())
+        #expect(NSGetUncaughtExceptionHandler() != nil)
+
+        let reporter = RecordingCrashReporter()
+        UncaughtExceptions.forward(to: reporter)
+        UncaughtExceptions.report(NSException(name: .rangeException, reason: "too far"))
+
+        #expect(reporter.crashes == ["NSRangeException: too far"])
     }
 
     @Test func navigatorKeepsTheRouterInStep() {
