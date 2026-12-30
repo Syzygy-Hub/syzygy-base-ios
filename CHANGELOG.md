@@ -17,7 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Breaking:** the template is now a skeleton. The full app is in `syzygy-example-ios`
 - `setup.sh` accepts names containing "Syzygy" unless they contain `SyzygyBase` or name a Syzygy module, and refuses `syzygy` and `syzygyhub` identifier segments
 - `setup.sh` allows names of up to 40 characters (was 30)
-- Release builds accept only an `https` server address
+- Release builds accept only an `https` server address; debug builds also accept `http` to `localhost` or `127.0.0.1`
 - Tokens are refreshed over `https` only, in debug builds too
 
 ### Removed

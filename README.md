@@ -214,7 +214,7 @@ A greeting screen that asks the (fake) model for a line.
 
 ### Configuration
 
-Set `apiBaseURL` in `SyzygyBase/App/AppConfig.swift`: `dev` is used by Debug builds, `prod` by Release builds. It is empty by default and the app runs without it. Release builds accept `https` only; Debug builds also accept `http` (App Transport Security still applies). The access token is only ever attached over `https`.
+Set `apiBaseURL` in `SyzygyBase/App/AppConfig.swift`: `dev` is used by Debug builds, `prod` by Release builds. It is empty by default and the app runs without it. Release builds accept `https` only; Debug builds also accept `http` to `localhost` or `127.0.0.1`. Any other address counts as not set. The access token is only ever attached over `https`.
 
 ### Release builds
 

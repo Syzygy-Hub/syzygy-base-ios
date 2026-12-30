@@ -14,10 +14,25 @@ struct ShellTests {
         #expect(AppConfig(environment: .debug, apiBaseURL: text).baseURL(isDebugBuild: true) == nil)
     }
 
-    @Test func releaseBuildsAcceptHTTPSOnly() {
-        let plain = AppConfig(environment: .production, apiBaseURL: "http://api.example.test")
-        #expect(plain.baseURL(isDebugBuild: true) != nil)
-        #expect(plain.baseURL(isDebugBuild: false) == nil)
+    @Test(arguments: ["http://localhost:8080", "http://127.0.0.1:8080/v1", "HTTP://LOCALHOST"])
+    func onlyDebugBuildsAcceptHTTPToThisDevice(text: String) {
+        let config = AppConfig(environment: .debug, apiBaseURL: text)
+        #expect(config.baseURL(isDebugBuild: true) != nil)
+        #expect(config.baseURL(isDebugBuild: false) == nil)
+    }
+
+    @Test(arguments: [
+        "http://api.example.test", "http://192.168.1.5:8080", "http://127.0.0.2", "http://localhost.example.test",
+        "http://localhost@example.test"
+    ])
+    func otherHTTPServersAreRefusedInEveryBuild(text: String) {
+        let config = AppConfig(environment: .debug, apiBaseURL: text)
+        #expect(config.baseURL(isDebugBuild: true) == nil)
+        #expect(config.baseURL(isDebugBuild: false) == nil)
+    }
+
+    @Test func httpsServersAreAcceptedInEveryBuild() {
+        #expect(liveConfig.baseURL(isDebugBuild: true) != nil)
         #expect(liveConfig.baseURL(isDebugBuild: false) != nil)
     }
 
@@ -42,7 +57,7 @@ struct ShellTests {
     @Test(arguments: [true, false])
     func theRefreshTokenIsNotSentOverHTTP(isDebugBuild: Bool) async throws {
         let server = StubServer()
-        let config = AppConfig(environment: .debug, apiBaseURL: "http://api.example.test")
+        let config = AppConfig(environment: .debug, apiBaseURL: "http://localhost:8080")
         let container = await AppDependencies.makeContainer(
             config: config, isDebugBuild: isDebugBuild, storage: MemoryStorage(), transport: server
         )
