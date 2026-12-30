@@ -73,7 +73,7 @@ Registrations are lazy: each object is created the first time it is resolved, ex
 | `UserDefaultsStorageProvider` | Preferences. |
 | `any NetworkClientProtocol` | `URLSessionNetworkClient`. |
 | `any ConnectivityProvider` | Online or offline, from `NWPathConnectivityProvider`. |
-| `SyzygyAuthProvider` | Tokens and auth state. Refreshes at `POST {base}/auth/refresh`, only when a base URL is set. |
+| `SyzygyAuthProvider` | Tokens and auth state. Refreshes at `POST {base}/auth/refresh`, only when an `https` base URL is set. |
 | `AuthenticatedNetworkClient` | Use it for your API: adds the token, for your server's host only, and refreshes it. |
 | `EventBus` | Events between features. |
 | `Router`, `Navigator` | The screen stack and its guards. |

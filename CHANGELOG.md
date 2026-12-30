@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `setup.sh` accepts names containing "Syzygy" unless they contain `SyzygyBase` or name a Syzygy module, and refuses `syzygy` and `syzygyhub` identifier segments
 - `setup.sh` allows names of up to 40 characters (was 30)
 - Release builds accept only an `https` server address
+- Tokens are refreshed over `https` only, in debug builds too
 
 ### Removed
 - **Breaking:** the sign-in, home and settings screens, their logic, the demo account and their tests

@@ -26,7 +26,7 @@ nonisolated struct AppConfig: Equatable, Sendable {
     func baseURL(isDebugBuild: Bool = AppConfig.isDebugBuild) -> URL? {
         let text = apiBaseURL.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let url = URL(string: text),
-              let scheme = url.scheme?.lowercased(), scheme == "https" || (isDebugBuild && scheme == "http"),
+              url.isHTTPS || (isDebugBuild && url.scheme?.lowercased() == "http"),
               url.host?.isEmpty == false else {
             return nil
         }
@@ -35,4 +35,9 @@ nonisolated struct AppConfig: Equatable, Sendable {
 
     /// The key under which `apiBaseURL` is published in the `ConfigRegistry`.
     static let apiBaseURLKey = ConfigKey<String>(name: "api_base_url", defaultValue: "")
+}
+
+extension URL {
+    /// Tokens are sent only to `https` addresses.
+    nonisolated var isHTTPS: Bool { scheme?.lowercased() == "https" }
 }

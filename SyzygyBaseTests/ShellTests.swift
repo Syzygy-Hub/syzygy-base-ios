@@ -39,11 +39,12 @@ struct ShellTests {
         #expect(server.requests.isEmpty)
     }
 
-    @Test func aPlainHTTPServerIsNotRefreshedInReleaseBuilds() async throws {
+    @Test(arguments: [true, false])
+    func theRefreshTokenIsNotSentOverHTTP(isDebugBuild: Bool) async throws {
         let server = StubServer()
-        let config = AppConfig(environment: .production, apiBaseURL: "http://api.example.test")
+        let config = AppConfig(environment: .debug, apiBaseURL: "http://api.example.test")
         let container = await AppDependencies.makeContainer(
-            config: config, isDebugBuild: false, storage: MemoryStorage(), transport: server
+            config: config, isDebugBuild: isDebugBuild, storage: MemoryStorage(), transport: server
         )
         let provider = try await container.resolve(SyzygyAuthProvider.self)
         provider.authenticate(token: expiredToken)
