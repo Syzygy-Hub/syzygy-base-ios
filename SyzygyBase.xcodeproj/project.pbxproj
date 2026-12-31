@@ -496,7 +496,7 @@
 			repositoryURL = "https://github.com/Syzygy-Hub/syzygy-foundation-ios";
 			requirement = {
 				kind = exactVersion;
-				version = 3.5.0;
+				version = 3.5.7;
 			};
 		};
 		63EE172A3075981E004E5C73 /* XCRemoteSwiftPackageReference "syzygy-core-ios" */ = {
@@ -504,7 +504,7 @@
 			repositoryURL = "https://github.com/Syzygy-Hub/syzygy-core-ios";
 			requirement = {
 				kind = exactVersion;
-				version = 3.5.0;
+				version = 3.5.7;
 			};
 		};
 		63EE172B3075983A004E5C73 /* XCRemoteSwiftPackageReference "syzygy-services-ios" */ = {
@@ -512,7 +512,7 @@
 			repositoryURL = "https://github.com/Syzygy-Hub/syzygy-services-ios";
 			requirement = {
 				kind = exactVersion;
-				version = 3.5.0;
+				version = 3.5.7;
 			};
 		};
 		63EE172D3075986F004E5C73 /* XCRemoteSwiftPackageReference "syzygy-ui-ios" */ = {
@@ -520,7 +520,7 @@
 			repositoryURL = "https://github.com/Syzygy-Hub/syzygy-ui-ios";
 			requirement = {
 				kind = exactVersion;
-				version = 3.5.0;
+				version = 3.5.7;
 			};
 		};
 		63EE172C3075985C004E5C73 /* XCRemoteSwiftPackageReference "syzygy-ai-ios" */ = {
@@ -528,7 +528,7 @@
 			repositoryURL = "https://github.com/Syzygy-Hub/syzygy-ai-ios";
 			requirement = {
 				kind = exactVersion;
-				version = 3.5.0;
+				version = 3.5.7;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

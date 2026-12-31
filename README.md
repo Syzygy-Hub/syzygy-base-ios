@@ -34,10 +34,6 @@ cd syzygy-base-ios
 
 Then open `SyzygyBase.xcodeproj` (or your renamed project) and run. Xcode fetches the packages.
 
-### Before 3.5.7 is published
-
-The project pins the libraries at 3.5.0, and this code needs 3.5.7. Until the 3.5.7 libraries are published, build through a workspace that adds local clones of them: they then replace the pinned versions. In Xcode, choose **File > New > Workspace**, save it as `SyzygyBaseLocal.xcworkspace` in this folder, and add `SyzygyBase.xcodeproj` and the folders of the five library clones (`syzygy-foundation-ios`, `syzygy-core-ios`, `syzygy-services-ios`, `syzygy-ui-ios`, `syzygy-ai-ios`). Git ignores `*Local.xcworkspace`.
-
 ## Architecture
 
 ```

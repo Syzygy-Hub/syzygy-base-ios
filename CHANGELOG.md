@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-## [3.5.7] - 2026-12-29
+## [3.5.7] - 2027-01-01
 
 ### Added
 - AI layer with the fake provider and in-memory memory, set up in the composition root
@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - The lifecycle tracker is created at start-up, and uncaught Objective-C exceptions reach the crash reporter
 
 ### Changed
+- Libraries are at exactly 3.5.7
 - **Breaking:** the template is now a skeleton. The full app is in `syzygy-example-ios`
 - `setup.sh` accepts names containing "Syzygy" unless they contain `SyzygyBase` or name a Syzygy module, and refuses `syzygy` and `syzygyhub` identifier segments
 - `setup.sh` allows names of up to 40 characters (was 30)

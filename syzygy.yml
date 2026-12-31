@@ -5,7 +5,7 @@ language: swift
 package_manager: spm
 license: MIT
 version: 3.5.7
-syzygy_foundation: "3.5.0"
+syzygy_foundation: "3.5.7"
 contracts:
   - foundation
   - core
@@ -14,10 +14,10 @@ contracts:
   - ai
 dependencies:
   core:
-    version: "3.5.0"
+    version: "3.5.7"
   services:
-    version: "3.5.0"
+    version: "3.5.7"
   ui:
-    version: "3.5.0"
+    version: "3.5.7"
   ai:
-    version: "3.5.0"
+    version: "3.5.7"
