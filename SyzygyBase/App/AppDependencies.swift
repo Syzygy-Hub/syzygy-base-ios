@@ -1,10 +1,11 @@
 import Foundation
+import SyzygyAI
 import SyzygyCore
 import SyzygyFoundation
 import SyzygyServices
 
-/// Builds the app's DI container. All registrations live here, in one order:
-/// logging and configuration, storage and networking, auth, then app machinery.
+/// The composition root: every layer is set up here, in one order.
+/// Logging and configuration, storage and networking, auth, app machinery, AI, then your features.
 nonisolated enum AppDependencies {
 
     /// Registers everything. Await it before resolving.
@@ -19,12 +20,23 @@ nonisolated enum AppDependencies {
         transport: (any NetworkClientProtocol)? = nil
     ) async -> Container {
         let container = Container()
-        let mode = AuthMode.resolve(apiBaseURL: config.apiBaseURL, isDebugBuild: isDebugBuild)
         await registerInfrastructure(in: container, config: config, isDebugBuild: isDebugBuild)
-        await registerData(in: container, mode: mode, storage: storage, transport: transport)
-        await registerAuth(in: container, mode: mode)
+        await registerData(in: container, storage: storage, transport: transport)
+        await registerAuth(in: container, config: config, isDebugBuild: isDebugBuild)
         await registerAppServices(in: container)
+        await registerAI(in: container)
+        await registerFeatures(in: container)
+        await start(container)
         return container
+    }
+
+    /// What has to exist from launch; everything else is created on first use.
+    private static func start(_ container: Container) async {
+        if let reporter = try? await container.resolve((any CrashReporter).self) {
+            UncaughtExceptions.forward(to: reporter)
+        }
+        // Created now, so that no lifecycle change is missed.
+        _ = try? await container.resolve(AppLifecycleTracker.self)
     }
 
     private static func registerInfrastructure(
@@ -48,38 +60,46 @@ nonisolated enum AppDependencies {
         await container.register((any CrashReporter).self, lifetime: .singleton) { _ in
             NoOpCrashReporter()
         }
+        await container.register((any AnalyticsProvider).self, lifetime: .singleton) { resolver in
+            LoggerAnalytics(logger: try await resolver.resolve(Logger.self))
+        }
     }
 
     private static func registerData(
         in container: Container,
-        mode: AuthMode,
         storage: (any StorageProvider)?,
         transport: (any NetworkClientProtocol)?
     ) async {
+        // Secure storage, for tokens and secrets.
         await container.register((any StorageProvider).self, lifetime: .singleton) { _ in
-            // Demo sessions are kept apart, so a release build can never restore one.
             let bundleID = Bundle.main.bundleIdentifier ?? "app"
-            let suffix = mode == .demo ? "demo" : "session"
-            return storage ?? KeychainStorageProvider(service: "\(bundleID).\(suffix)")
+            return storage ?? KeychainStorageProvider(service: "\(bundleID).session")
         }
+        // Plain storage, for preferences.
         await container.register(UserDefaultsStorageProvider.self, lifetime: .singleton) { _ in
             UserDefaultsStorageProvider()
         }
         await container.register((any NetworkClientProtocol).self, lifetime: .singleton) { resolver in
             if let transport { return transport }
-            #if DEBUG
-            if mode == .demo { return DemoAuthTransport() }
-            #endif
-            let logger = try await resolver.resolve(Logger.self)
-            return URLSessionNetworkClient(logger: logger)
+            return URLSessionNetworkClient(logger: try await resolver.resolve(Logger.self))
+        }
+        await container.register((any ConnectivityProvider).self, lifetime: .singleton) { _ in
+            NWPathConnectivityProvider()
         }
     }
 
-    private static func registerAuth(in container: Container, mode: AuthMode) async {
+    private static func registerAuth(in container: Container, config: AppConfig, isDebugBuild: Bool) async {
+        let baseURL = config.baseURL(isDebugBuild: isDebugBuild)
         await container.register(SyzygyAuthProvider.self, lifetime: .singleton) { resolver in
-            SyzygyAuthProvider(
+            // Without an https base URL there is no endpoint, so tokens are never refreshed.
+            let refresh = baseURL.flatMap {
+                $0.isHTTPS
+                    ? TokenRefreshConfig(endpoint: $0.appendingPathComponent("auth/refresh").absoluteString)
+                    : nil
+            }
+            return SyzygyAuthProvider(
                 storage: try await resolver.resolve((any StorageProvider).self),
-                refreshConfig: mode.url(for: "auth/refresh").map { TokenRefreshConfig(endpoint: $0) },
+                refreshConfig: refresh,
                 networkClient: try await resolver.resolve((any NetworkClientProtocol).self),
                 logger: try await resolver.resolve(Logger.self)
             )
@@ -89,21 +109,7 @@ nonisolated enum AppDependencies {
             AuthenticatedNetworkClient(
                 base: try await resolver.resolve((any NetworkClientProtocol).self),
                 auth: try await resolver.resolve(SyzygyAuthProvider.self),
-                allowedHosts: mode.baseURL?.host.map { [$0] } ?? []
-            )
-        }
-        await container.register(AuthRepository.self, lifetime: .singleton) { resolver in
-            AuthRepository(
-                mode: mode,
-                provider: try await resolver.resolve(SyzygyAuthProvider.self),
-                network: try await resolver.resolve((any NetworkClientProtocol).self),
-                crashReporter: try await resolver.resolve((any CrashReporter).self)
-            )
-        }
-        await container.register(SessionModel.self, lifetime: .singleton) { resolver in
-            await SessionModel(
-                provider: try await resolver.resolve(SyzygyAuthProvider.self),
-                repository: try await resolver.resolve(AuthRepository.self)
+                allowedHosts: baseURL?.host.map { [$0] } ?? []
             )
         }
     }
@@ -111,6 +117,9 @@ nonisolated enum AppDependencies {
     private static func registerAppServices(in container: Container) async {
         await container.register(EventBus.self, lifetime: .singleton) { _ in EventBus() }
         await container.register(Router.self, lifetime: .singleton) { _ in Router() }
+        await container.register(Navigator.self, lifetime: .singleton) { resolver in
+            await Navigator(router: try await resolver.resolve(Router.self))
+        }
         await container.register(DefaultScheduler.self, lifetime: .singleton) { _ in DefaultScheduler() }
         await container.register(AppLifecycleTracker.self, lifetime: .singleton) { _ in
             await AppLifecycleTracker.fromNotificationCenter()
@@ -118,5 +127,19 @@ nonisolated enum AppDependencies {
         await container.register(InMemoryFeatureFlagProvider.self, lifetime: .singleton) { _ in
             InMemoryFeatureFlagProvider()
         }
+    }
+
+    private static func registerAI(in container: Container) async {
+        // A stand-in that runs on the device. Nothing is sent anywhere.
+        await container.register((any LLMProvider).self, lifetime: .singleton) { _ in
+            FakeLLMProvider()
+        }
+        await container.register((any MemoryManager).self, lifetime: .singleton) { _ in
+            InMemoryMemoryManager()
+        }
+    }
+
+    /// Register your features' view models and repositories here.
+    private static func registerFeatures(in container: Container) async {
     }
 }

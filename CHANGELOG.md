@@ -4,6 +4,31 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [3.5.7] - 2027-01-01
+
+### Added
+- AI layer with the fake provider and in-memory memory, set up in the composition root
+- Online/offline detector and debug-console analytics
+- Navigation shell on Core's `Router`, and a blank start screen
+- README guide to the structure and to adding a first feature
+- The lifecycle tracker is created at start-up, and uncaught Objective-C exceptions reach the crash reporter
+
+### Changed
+- Libraries are at exactly 3.5.7
+- **Breaking:** the template is now a skeleton. The full app is in `syzygy-example-ios`
+- `setup.sh` accepts names containing "Syzygy" unless they contain `SyzygyBase` or name a Syzygy module, and refuses `syzygy` and `syzygyhub` identifier segments
+- `setup.sh` allows names of up to 40 characters (was 30)
+- Release builds accept only an `https` server address; debug builds also accept `http` to `localhost` or `127.0.0.1`
+- Tokens are refreshed over `https` only, in debug builds too
+
+### Removed
+- **Breaking:** the sign-in, home and settings screens, their logic, the demo account and their tests
+
+### Fixed
+- Broken contributing link in the README
+- The README no longer says releases are published automatically
+- CI no longer skips a UI test target that does not exist
+
 ## [3.5.0] - 2026-12-26
 
 ### Added
@@ -46,3 +71,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Inline CI workflow (ios.yml) replaced by Hub reusable workflow
 - Local shadow copies of NetworkClient, APIError, KeychainManager, AppColors, AppFonts
 - Hand-rolled DI singleton replaced by Core DI Container
+
+[3.5.7]: https://github.com/Syzygy-Hub/syzygy-base-ios/compare/3.5.0...3.5.7
+[3.5.0]: https://github.com/Syzygy-Hub/syzygy-base-ios/compare/3.0.0...3.5.0
+[3.0.0]: https://github.com/Syzygy-Hub/syzygy-base-ios/releases/tag/3.0.0

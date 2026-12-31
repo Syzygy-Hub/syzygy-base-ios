@@ -2,46 +2,52 @@ import SwiftUI
 import SyzygyCore
 import syzygy_ui_ios
 
-/// Builds the dependencies, then lets the auth state choose the screen.
+extension EnvironmentValues {
+    /// The app's DI container, for screens that resolve their own view model.
+    @Entry var container: Container?
+}
+
+/// The navigation shell: builds the dependencies, then shows the current route.
 struct RootView: View {
     @Environment(\.syzygyTheme) private var theme
-    @State private var session: SessionModel?
+    @State private var container: Container?
+    @State private var navigator: Navigator?
     @State private var startupFailed = false
 
     var body: some View {
         ZStack {
             theme.colors.background.ignoresSafeArea()
-            content
+            if let navigator {
+                NavigationStack(path: Binding(get: { navigator.path }, set: { navigator.show($0) })) {
+                    screen(.start)
+                        .navigationDestination(for: AppRoute.self) { screen($0) }
+                }
+                .environment(navigator)
+                .environment(\.container, container)
+            } else if startupFailed {
+                InlineAlert(message: "The app could not start.", variant: .error)
+                    .padding(theme.spacing.md)
+            }
         }
         .tint(theme.colors.primary)
         .task { await start() }
     }
 
-    @ViewBuilder private var content: some View {
-        if startupFailed {
-            InlineAlert(message: "The app could not start.", variant: .error)
-                .padding(theme.spacing.md)
-        } else if let session {
-            switch session.phase {
-            case .restoring:
-                LoadingView()
-            case .signedOut:
-                LoginView(repository: session.repository)
-            case .signedIn:
-                HomeView(session: session)
+    private func screen(_ route: AppRoute) -> some View {
+        ZStack {
+            theme.colors.background.ignoresSafeArea()
+            switch route {
+            case .start: StartView()
             }
-        } else {
-            LoadingView()
         }
     }
 
     private func start() async {
-        guard session == nil else { return }
+        guard navigator == nil else { return }
         do {
-            let container = await AppDependencies.makeContainer()
-            let model = try await container.resolve(SessionModel.self)
-            session = model
-            await model.start()
+            let dependencies = await AppDependencies.makeContainer()
+            navigator = try await dependencies.resolve(Navigator.self)
+            container = dependencies
         } catch {
             startupFailed = true
         }
